@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Product Management App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        margin: 40px;
+        background: white;
+    }
+
+    h1 {
+        text-align: center;
+        font-size: 26px;
+        margin-bottom: 20px;
+    }
+
+    .form-box {
+        text-align: center;
+        margin-bottom: 20px;
+    }
+
+    input {
+        width: 220px;
+        padding: 8px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+    }
+
+    button {
+        padding: 8px 14px;
+        margin-left: 5px;
+        background: #4CAF50;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+    }
+
+    th, td {
+        padding: 10px;
+        border: 1px solid #ddd;
+        text-align: left;
+    }
+
+    th {
+        background: #f8f8f8;
+        font-weight: bold;
+    }
+
+    .editBtn {
+        background: #2196F3;
+        padding: 6px 10px;
+        border-radius: 4px;
+    }
+
+    .deleteBtn {
+        background: #f44336;
+        padding: 6px 10px;
+        border-radius: 4px;
+    }
+</style>
+</head>
+
+<body>
+
+<h1>Product Management App</h1>
+
+<div class="form-box">
+    <input type="text" id="productName" placeholder="Enter product name">
+    <button id="addBtn">Add Product</button>
+</div>
+
+<table>
+    <thead>
+        <tr>
+            <th>Product Name</th>
+            <th style="width: 150px;">Actions</th>
+        </tr>
+    </thead>
+    <tbody id="productsBody"></tbody>
+</table>
+
+<!-- Supabase Library -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+
+<script>
+/* ------------- Supabase Connection ------------- */
+const { createClient } = supabase;
+const supabaseUrl = "https://yxygxcfxzhvtevvqnpqh.supabase.co";
+const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl4eWd4Y2Z4emh2dGV2dnFucHFoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjUxMjQyMzIsImV4cCI6MjA4MDcwMDIzMn0.5cokF6AeCr2SPhyie5h5GB7fdse55OS3dcw0NwknX0Y";
+const supabaseClient = createClient(supabaseUrl, supabaseKey);
+
+/* ------------- Load Products ------------- */
+async function loadProducts() {
+    const { data, error } = await supabaseClient
+        .from("products")
+        .select("*")
+        .order("id");
+
+    const body = document.getElementById("productsBody");
+    body.innerHTML = "";
+
+    if (error) return;
+
+    data.forEach(p => {
+        const row = `
+            <tr>
+                <td>${p.name}</td>
+                <td>
+                    <button class="editBtn" onclick="editProduct(${p.id}, '${p.name}')">
+                        Edit
+                    </button>
+                    <button class="deleteBtn" onclick="deleteProduct(${p.id})">
+                        Delete
+                    </button>
+                </td>
+            </tr>
+        `;
+        body.innerHTML += row;
+    });
+}
+
+/* ------------- Add Product ------------- */
+document.getElementById("addBtn").onclick = async () => {
+    const name = document.getElementById("productName").value.trim();
+
+    if (!name) {
+        alert("Enter a product name.");
+        return;
+    }
+
+    await supabaseClient.from("products").insert([{ name }]);
+    document.getElementById("productName").value = "";
+    loadProducts();
+};
+
+/* ------------- Edit Product ------------- */
+async function editProduct(id, currentName) {
+    const newName = prompt("Edit product name:", currentName);
+    if (!newName) return;
+
+    await supabaseClient
+        .from("products")
+        .update({ name: newName })
+        .eq("id", id);
+
+    loadProducts();
+}
+
+/* ------------- Delete Product ------------- */
+async function deleteProduct(id) {
+    if (!confirm("Delete this product?")) return;
+
+    await supabaseClient.from("products").delete().eq("id", id);
+    loadProducts();
+}
+
+/* ------------- Start ------------- */
+loadProducts();
+</script>
+
+</body>
+</html>
